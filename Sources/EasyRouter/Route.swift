@@ -45,7 +45,6 @@ import SwiftUI
 /// .routerRegisterRoute(HomeRoute())
 /// .routerRegisterRoute(ProfileRoute(userId: "123"))
 /// ```
-@MainActor
 @available(macOS 14.0, *)
 @available(iOS 18.0, *)
 public protocol Route: Identifiable {
@@ -82,7 +81,7 @@ public protocol Route: Identifiable {
     ///     )
     /// }
     /// ```
-    @ViewBuilder func content(router: Router) -> AnyView
+    @MainActor @ViewBuilder func content(router: Router) -> AnyView
 }
 
 @available(macOS 14.0, *)

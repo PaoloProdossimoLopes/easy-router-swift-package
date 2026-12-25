@@ -7,7 +7,7 @@ struct ExampleApp: App {
         WindowGroup {
             RouterContext { rootRouter in
                 Button("Begin") {
-                    rootRouter.push(to: ButtonsScreenRoute.id)
+                    rootRouter.push(to: ButtonsScreenRoute().id)
                 }
             }
             .routerRegisterRoute(ButtonsScreenRoute())
@@ -20,7 +20,7 @@ struct ExampleApp: App {
                 List {
                     Section("DeepLink") {
                         // url: easyrouterexample://ButtonsScreenRoute
-                        let deeplink = "easyrouterexample://\(ButtonsScreenRoute.id)"
+                        let deeplink = "easyrouterexample://\(ButtonsScreenRoute().id)"
                         Button("Push to deeplink") {
                             router.pushToDeeplink(deeplink)
                         }
@@ -56,45 +56,45 @@ struct ExampleApp: App {
 
                     Section("DeepLink (URL)") {
                         Button("Push to deeplink (URL)") {
-                            router.pushToDeeplink(URL(string: "arch://\(ButtonsScreenRoute.id)")!)
+                            router.pushToDeeplink(URL(string: "arch://\(ButtonsScreenRoute().id)")!)
                         }
 
                         Button("Replace with deeplink (URL)") {
-                            router.replaceToDeeplink(URL(string: "arch://\(ButtonsScreenRoute.id)")!)
+                            router.replaceToDeeplink(URL(string: "arch://\(ButtonsScreenRoute().id)")!)
                         }
 
                         Button("Present deeplink modal (URL)") {
-                            router.presentToDeeplink(URL(string: "arch://\(ButtonsScreenRoute.id)")!)
+                            router.presentToDeeplink(URL(string: "arch://\(ButtonsScreenRoute().id)")!)
                         }
 
                         Button("Present deeplink fullscreen (URL)") {
-                            router.presentFullScreenToDeeplink(URL(string: "arch://\(ButtonsScreenRoute.id)")!)
+                            router.presentFullScreenToDeeplink(URL(string: "arch://\(ButtonsScreenRoute().id)")!)
                         }
 
                         Button("Replace root with deeplink (URL)") {
-                            router.replaceRootDeeplink(URL(string: "arch://\(ButtonsScreenRoute.id)")!)
+                            router.replaceRootDeeplink(URL(string: "arch://\(ButtonsScreenRoute().id)")!)
                         }
 
                         Button("Replace app root with deeplink (URL)") {
-                            router.replaceAppRootDeeplink(URL(string: "arch://\(ButtonsScreenRoute.id)")!)
+                            router.replaceAppRootDeeplink(URL(string: "arch://\(ButtonsScreenRoute().id)")!)
                         }
                     }
 
                     Section("Navigation") {
                         Button("Push to") {
-                            router.push(to: ButtonsScreenRoute.id)
+                            router.push(to: ButtonsScreenRoute().id)
                         }
 
                         Button("Repalce with") {
-                            router.replace(with: ButtonsScreenRoute.id)
+                            router.replace(with: ButtonsScreenRoute().id)
                         }
 
                         Button("Repalce root with") {
-                            router.replaceRoot(with: ButtonsScreenRoute.id)
+                            router.replaceRoot(with: ButtonsScreenRoute().id)
                         }
 
                         Button("Repalce app root with") {
-                            router.replaceAppRoot(with: ButtonsScreenRoute.id)
+                            router.replaceAppRoot(with: ButtonsScreenRoute().id)
                         }
 
                         Button("Pop") {
@@ -102,11 +102,11 @@ struct ExampleApp: App {
                         }
 
                         Button("Pop to last occurence") {
-                            router.pop(toLastOccurrence: ButtonsScreenRoute.id)
+                            router.pop(toLastOccurrence: ButtonsScreenRoute().id)
                         }
 
                         Button("Pop to first occurence") {
-                            router.pop(toFirstOccurrence: ButtonsScreenRoute.id)
+                            router.pop(toFirstOccurrence: ButtonsScreenRoute().id)
                         }
 
                         Button("Pop to root") {
@@ -120,7 +120,7 @@ struct ExampleApp: App {
 
                     Section("Modal") {
                         Button("Present") {
-                            router.present(ButtonsScreenRoute.id)
+                            router.present(ButtonsScreenRoute().id)
                         }
 
                         Button("Dismiss") {
@@ -134,7 +134,7 @@ struct ExampleApp: App {
 
                     Section("Full Screen Sheet") {
                         Button("Present") {
-                            router.presentFullScreen(ButtonsScreenRoute.id)
+                            router.presentFullScreen(ButtonsScreenRoute().id)
                         }
 
                         Button("Dismiss") {
@@ -148,7 +148,7 @@ struct ExampleApp: App {
 
                     Section("Dynamic Views") {
                         Button("Push dynamic view") {
-                            router.push {
+                            router.push { _ in
                                 Text("Dynamic View Pushed!")
                                     .font(.largeTitle)
                                     .padding()
@@ -171,7 +171,7 @@ struct ExampleApp: App {
                         }
 
                         Button("Push with custom ID") {
-                            router.push(id: "my-custom-view") {
+                            router.push(id: "my-custom-view") { _ in
                                 VStack(spacing: 20) {
                                     Text("View with Custom ID")
                                         .font(.title)
@@ -181,7 +181,7 @@ struct ExampleApp: App {
                                         .foregroundStyle(.secondary)
 
                                     Button("Push same ID again") {
-                                        router.push(id: "my-custom-view") {
+                                        router.push(id: "my-custom-view") { _ in
                                             Text("Same ID reused!")
                                                 .font(.headline)
                                         }
@@ -193,7 +193,7 @@ struct ExampleApp: App {
                         }
 
                         Button("Present dynamic view") {
-                            router.present {
+                            router.present { _ in
                                 VStack(spacing: 20) {
                                     Text("Dynamic Modal")
                                         .font(.largeTitle)
@@ -223,7 +223,7 @@ struct ExampleApp: App {
                         }
 
                         Button("Replace with dynamic view") {
-                            router.replace {
+                            router.replace { _ in
                                 VStack(spacing: 20) {
                                     Text("Dynamic Replace")
                                         .font(.title)
@@ -243,7 +243,7 @@ struct ExampleApp: App {
                                         .font(.largeTitle)
 
                                     Button("Push Dynamic View") {
-                                        router.push {
+                                        router.push { _ in
                                             Text("Pushed from new root")
                                                 .font(.headline)
                                         }
@@ -251,7 +251,7 @@ struct ExampleApp: App {
                                     .buttonStyle(.borderedProminent)
 
                                     Button("Back to original") {
-                                        router.push(to: ButtonsScreenRoute.id)
+                                        router.push(to: ButtonsScreenRoute().id)
                                     }
                                     .buttonStyle(.bordered)
                                 }
@@ -270,14 +270,14 @@ struct ExampleApp: App {
                                         .foregroundStyle(.secondary)
 
                                     Button("Push view") {
-                                        router.push {
+                                        router.push { _ in
                                             Text("New view")
                                         }
                                     }
                                     .buttonStyle(.borderedProminent)
 
                                     Button("Back to buttons") {
-                                        router.push(to: ButtonsScreenRoute.id)
+                                        router.push(to: ButtonsScreenRoute().id)
                                     }
                                     .buttonStyle(.bordered)
                                 }
