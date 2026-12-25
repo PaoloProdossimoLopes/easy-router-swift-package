@@ -1,0 +1,34 @@
+{
+  "configurations" : [
+    {
+      "id" : "589FE58B-A1B7-46A2-9B17-8BC493AB3892",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : {
+      "targets" : [
+        {
+          "containerPath" : "container:",
+          "identifier" : "EasyRouter",
+          "name" : "EasyRouter"
+        }
+      ]
+    },
+    "performanceAntipatternCheckerEnabled" : true,
+    "testExecutionOrdering" : "random"
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:",
+        "identifier" : "EasyRouterTests",
+        "name" : "EasyRouterTests"
+      }
+    }
+  ],
+  "version" : 1
+}
