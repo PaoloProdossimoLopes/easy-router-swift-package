@@ -1,0 +1,13 @@
+name: Swift Package Manager
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: PaoloProdossimoLopes/PaoloProdossimoLopes/.github/workflows/swift-package-ci.yml@main
