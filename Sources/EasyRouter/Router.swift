@@ -173,6 +173,7 @@ open class Router {
     var makePresentDestination: (any Route) -> RouterDestination = { route in RouterDestination(route: PresentRouterAdapter(route: route)) }
 
     private(set) var rootRouteId: String?
+    private(set) var rootRoute: (any Route)?
     
     /// List of routes registered in the router.
     ///
@@ -239,7 +240,11 @@ open class Router {
     }
     
     func registerRoute(_ route: any Route) {
-        registeredRoutes.append(route)
+        if let index = registeredRoutes.firstIndex(where: { $0.id == route.id }) {
+            registeredRoutes[index] = route
+        } else {
+            registeredRoutes.append(route)
+        }
     }
     
     func configureDeeplinkHandler(_ handler: DeeplinkHandler) {
@@ -648,6 +653,24 @@ open class Router {
         navigationStackDestination.append(RouterDestination(route: route))
     }
     
+    /// Navigates to a typed route by adding it to the navigation stack.
+    ///
+    /// Appends the route instance directly to the navigation stack without
+    /// registering it. This is the recommended overload for parameterized
+    /// routes because the caller passes the route value instead of looking up
+    /// an identifier.
+    ///
+    /// - Parameter route: Route instance that describes the destination screen.
+    ///
+    /// ## Example
+    ///
+    /// ```swift
+    /// router.push(ProfileRoute(userId: "123"))
+    /// ```
+    open func push<R: Route>(_ route: R) {
+        navigationStackDestination.append(RouterDestination(route: route))
+    }
+    
     /// Navigates to a dynamically created screen with router access.
     ///
     /// Creates and navigates to an inline view without the need to create a `Route` struct.
@@ -681,8 +704,11 @@ open class Router {
     /// - Note: Using custom IDs allows navigating to the same route again
     ///   or performing targeted pop operations using `pop(toLastOccurrence:)`.
     open func push<Content: View>(id: String? = nil, @ViewBuilder view: @escaping (Router) -> Content) {
-        let destinationId = createAndRegisterDynamicRoute(id: id, view: view)
-        push(to: destinationId)
+        let dynamicRoute = createDynamicRoute(id: id, view: view)
+        if id != nil {
+            registerRoute(dynamicRoute)
+        }
+        navigationStackDestination.append(RouterDestination(route: dynamicRoute))
     }
     
     /// Presents a registered route as a modal (sheet).
@@ -714,6 +740,23 @@ open class Router {
             return
         }
 
+        modalSheetDestination = makePresentDestination(route)
+    }
+    
+    /// Presents a typed route as a modal sheet.
+    ///
+    /// Wraps the route with `makePresentDestination`, giving the modal content
+    /// its own child `Router` that inherits the routes registered in this router.
+    /// The route is not registered automatically.
+    ///
+    /// - Parameter route: Route instance that describes the modal content.
+    ///
+    /// ## Example
+    ///
+    /// ```swift
+    /// router.present(CheckoutRoute(cartId: "123"))
+    /// ```
+    open func present<R: Route>(_ route: R) {
         modalSheetDestination = makePresentDestination(route)
     }
     
@@ -759,8 +802,11 @@ open class Router {
     /// }
     /// ```
     open func present<Content: View>(id: String? = nil, @ViewBuilder view: @escaping (Router) -> Content) {
-        let destinationId = createAndRegisterDynamicRoute(id: id, view: view)
-        present(destinationId)
+        let dynamicRoute = createDynamicRoute(id: id, view: view)
+        if id != nil {
+            registerRoute(dynamicRoute)
+        }
+        modalSheetDestination = makePresentDestination(dynamicRoute)
     }
     
     /// Presents a registered route as a full screen modal (full screen cover).
@@ -789,6 +835,23 @@ open class Router {
         modalFullScreenDestination = makePresentDestination(route)
     }
     
+    /// Presents a typed route as a full screen modal.
+    ///
+    /// Wraps the route with `makePresentDestination`, giving the modal content
+    /// its own child `Router` that inherits the routes registered in this router.
+    /// The route is not registered automatically.
+    ///
+    /// - Parameter route: Route instance that describes the full screen content.
+    ///
+    /// ## Example
+    ///
+    /// ```swift
+    /// router.presentFullScreen(OnboardingRoute(step: 1))
+    /// ```
+    open func presentFullScreen<R: Route>(_ route: R) {
+        modalFullScreenDestination = makePresentDestination(route)
+    }
+    
     /// Presents a dynamic view as a full screen modal with router access.
     ///
     /// Creates and presents an inline full screen modal, ideal for complete flows
@@ -811,8 +874,11 @@ open class Router {
     /// }
     /// ```
     open func presentFullScreen<Content: View>(id: String? = nil, @ViewBuilder view: @escaping (Router) -> Content) {
-        let destinationId = createAndRegisterDynamicRoute(id: id, view: view)
-        presentFullScreen(destinationId)
+        let dynamicRoute = createDynamicRoute(id: id, view: view)
+        if id != nil {
+            registerRoute(dynamicRoute)
+        }
+        modalFullScreenDestination = makePresentDestination(dynamicRoute)
     }
     
     /// Replaces the entire navigation stack with a single registered route.
@@ -842,6 +908,23 @@ open class Router {
         navigationStackDestination = [RouterDestination(route: route)]
     }
     
+    /// Replaces the entire navigation stack with a typed route.
+    ///
+    /// Removes all screens from the navigation stack and adds only the given
+    /// route instance as the single destination. The route is not registered
+    /// automatically.
+    ///
+    /// - Parameter route: Route instance that will replace the navigation stack.
+    ///
+    /// ## Example
+    ///
+    /// ```swift
+    /// router.replace(with: OrderListRoute(userId: "123"))
+    /// ```
+    open func replace<R: Route>(with route: R) {
+        navigationStackDestination = [RouterDestination(route: route)]
+    }
+    
     /// Replaces the entire navigation stack with a dynamic view with router access.
     ///
     /// - Parameters:
@@ -856,8 +939,11 @@ open class Router {
     /// }
     /// ```
     open func replace<Content: View>(id: String? = nil, @ViewBuilder with view: @escaping (Router) -> Content) {
-        let destinationId = createAndRegisterDynamicRoute(id: id, view: view)
-        replace(with: destinationId)
+        let dynamicRoute = createDynamicRoute(id: id, view: view)
+        if id != nil {
+            registerRoute(dynamicRoute)
+        }
+        navigationStackDestination = [RouterDestination(route: dynamicRoute)]
     }
     
     /// Replaces the root view of the current navigation context.
@@ -884,11 +970,36 @@ open class Router {
         
         popToRoot()
         rootRouteId = destinationId
+        rootRoute = nil
+    }
+    
+    /// Replaces the root view of the current navigation context with a typed route.
+    ///
+    /// Removes the entire navigation stack and stores the route instance as the
+    /// `RouterContext` root. The route is not registered automatically, and its
+    /// `id` must uniquely identify the destination when it carries parameters.
+    ///
+    /// - Parameter route: Route instance that will become the new root.
+    ///
+    /// ## Example
+    ///
+    /// ```swift
+    /// router.replaceRoot(with: HomeRoute(userId: "123"))
+    /// ```
+    open func replaceRoot<R: Route>(with route: R) {
+        popToRoot()
+        rootRouteId = route.id
+        rootRoute = route
     }
 
-    open func replaceRoot<Content: View>(id: String, @ViewBuilder with view: @escaping (Router) -> Content) {
-        let destinationId = createAndRegisterDynamicRoute(id: id, view: view)
-        replaceRoot(with: destinationId)
+    open func replaceRoot<Content: View>(id: String? = nil, @ViewBuilder with view: @escaping (Router) -> Content) {
+        let dynamicRoute = createDynamicRoute(id: id, view: view)
+        if id != nil {
+            registerRoute(dynamicRoute)
+        }
+        popToRoot()
+        rootRouteId = dynamicRoute.id
+        rootRoute = dynamicRoute
     }
 
     /// Replaces the root view of the entire application hierarchy (root router).
@@ -932,6 +1043,35 @@ open class Router {
         parent?.replaceRoot(with: destinationId)
     }
     
+    /// Replaces the root view of the entire application hierarchy with a typed route.
+    ///
+    /// Navigates to the application's root router (ignoring modal routers), closes all
+    /// modals along the way, and stores the given route instance as the root. Ideal for
+    /// global state changes like login/logout with parameterized routes.
+    ///
+    /// - Parameter route: Route instance that will become the new app root.
+    ///
+    /// ## Example
+    ///
+    /// ```swift
+    /// router.replaceAppRoot(with: LoginRoute(redirect: .home))
+    /// ```
+    ///
+    /// - Important: This method traverses the entire router hierarchy to find
+    ///   the application's root router, closing all modals in the process.
+    open func replaceAppRoot<R: Route>(with route: R) {
+        resetPresentation()
+
+        var parent: Router? = self
+        while parent?.parent != nil {
+            parent?.resetPresentation()
+            parent = parent?.parent
+        }
+        
+        parent?.resetPresentation()
+        parent?.replaceRoot(with: route)
+    }
+    
     /// Replaces the application root with a dynamic view with router access.
     ///
     /// - Parameters:
@@ -947,8 +1087,10 @@ open class Router {
     /// ```
     open func replaceAppRoot<Content: View>(id: String? = nil, @ViewBuilder with view: @escaping (Router) -> Content) {
         let dynamicRoute = createDynamicRoute(id: id, view: view)
-        registerNewRouteIntoAppRoot(dynamicRoute)
-        replaceAppRoot(with: dynamicRoute.id)
+        if id != nil {
+            registerNewRouteIntoAppRoot(dynamicRoute)
+        }
+        replaceAppRoot(with: dynamicRoute)
     }
     
     /// Closes the current modal (sheet or full screen).
@@ -1157,12 +1299,6 @@ open class Router {
 
     private func createDynamicRoute<Content: View>(id: String? = nil, @ViewBuilder view: @escaping (Router) -> Content) -> DynamicRoute<Content> {
         DynamicRoute(id: id ?? makeUuid().uuidString, viewBuilder: view)
-    }
-
-    private func createAndRegisterDynamicRoute<Content: View>(id: String? = nil, @ViewBuilder view: @escaping (Router) -> Content) -> String {
-        let dynamicRoute = createDynamicRoute(id: id, view: view)
-        registerRoute(dynamicRoute)
-        return dynamicRoute.id
     }
 }
 
