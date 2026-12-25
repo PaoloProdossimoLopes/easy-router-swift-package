@@ -14,10 +14,9 @@ import EasyRouter
 struct MyApp: App {
     var body: some Scene {
         WindowGroup {
-            RouterContext { router in
+            RouterContext { _ in
                 HomeView()
             }
-            .routerRegisterRoute(ProfileRoute())
         }
     }
 }
@@ -27,14 +26,18 @@ struct HomeView: View {
 
     var body: some View {
         Button("Open profile") {
-            router.push(to: ProfileRoute().id)
+            router.push(ProfileRoute(userId: "123"))
         }
     }
 }
 
 struct ProfileRoute: Route {
+    let userId: String
+
+    var id: String { "ProfileRoute-\(userId)" }
+
     func content(router: Router) -> AnyView {
-        AnyView(Text("Profile"))
+        AnyView(Text("Profile \(userId)"))
     }
 }
 ```
@@ -43,14 +46,17 @@ struct ProfileRoute: Route {
 
 **EasyRouter** wraps SwiftUI's `NavigationStack` in a single module. `RouterContext` creates an observable `Router`, injects it into the environment, and hosts the stack, sheet and full screen cover. Screens read the router from the environment, and `Route` values describe what each destination renders.
 
+Routes can be passed directly to the typed navigation methods, or registered on `RouterContext` when they are navigated to by `id` or through deeplinks. A route's `id` identifies its destination, so parameterized routes must return an `id` that uniquely identifies their parameters.
+
 ### ✨ Features
 
+- **Typed navigation**: call `push`, `present`, `presentFullScreen`, `replace`, `replaceRoot` and `replaceAppRoot` with a `Route` value directly. No manual registration or UUID is needed at the call site.
 - **Stack navigation**: `push`, `pop`, `pop(toLastOccurrence:)`, `pop(toFirstOccurrence:)`, `popToRoot`, `replace` and `replaceRoot`.
 - **Modals**: `present`, `presentFullScreen`, `dismiss` and `dismissAll`. Each modal has its own child router that inherits the registered routes.
-- **Dynamic views**: create destinations inline with `push { ... }`, `present { ... }`, `replace { ... }` or `presentFullScreen { ... }`, with an optional stable `id`.
+- **Dynamic views**: create destinations inline with `push { ... }`, `present { ... }`, `replace { ... }` or `presentFullScreen { ... }`, with an optional stable `id`. An explicit `id` updates any existing registration with that `id`; an automatic UUID is not registered.
 - **Deep linking**: parse deeplink URLs into any navigation operation, including `replaceAppRoot`.
 - **App-wide reset**: `replaceAppRoot` swaps the root of the whole hierarchy; `returnToAppRoot` closes modals and clears stacks on the way back to the root.
-- **Testable**: `Router` is an `open` class with overridable operations, so screens can be tested with a spy.
+- **Testable**: `Router` is an `open` class with overridable operations, including the typed navigation methods, so screens can be tested with a spy.
 
 ## Why use EasyRouter?
 
@@ -60,13 +66,13 @@ Without a router, every screen owns its own `NavigationPath`, sheet flags and fu
 
 ### Swift Package Manager
 
-In Xcode, add `https://github.com/PaoloProdossimoLopes/easy-router-swift-package.git` as a package dependency starting at `0.1.0` and link `EasyRouter` to the app target.
+In Xcode, add `https://github.com/PaoloProdossimoLopes/easy-router-swift-package.git` as a package dependency starting at `0.2.0` and link `EasyRouter` to the app target.
 
 For Swift Package Manager, add this dependency to `Package.swift`.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/PaoloProdossimoLopes/easy-router-swift-package.git", from: "0.1.0")
+    .package(url: "https://github.com/PaoloProdossimoLopes/easy-router-swift-package.git", from: "0.2.0")
 ],
 targets: [
     .target(
@@ -82,7 +88,7 @@ The package requires Swift 6.2 or later and supports iOS 18 and macOS 14 and lat
 
 ### Coding agents
 
-The [agent guide](skills/easy-router-swift-package-guide/SKILL.md) explains where to place `RouterContext`, when to register a route or build a dynamic view, how to close modals and handle deeplinks, and how to test a screen with a router spy. From the consumer project, run
+The [agent guide](skills/easy-router-swift-package-guide/SKILL.md) explains where to place `RouterContext`, when to use typed routes, register a route, or build a dynamic view, how to close modals and handle deeplinks, and how to test a screen with a router spy. From the consumer project, run
 
 ```sh
 npx skills add PaoloProdossimoLopes/easy-router-swift-package --skill easy-router-swift-package-guide
@@ -92,9 +98,9 @@ For manual installation, copy the [skill folder](skills/easy-router-swift-packag
 
 ## Examples
 
-### 1. Define routes and navigate
+### 1. Define routes and navigate with typed routes
 
-A route's default `id` is its type name. Override `id` when the route carries parameters so each value has its own destination.
+A route's default `id` is its type name. Override `id` when the route carries parameters so each value has its own destination. Because `route.id` is the destination identity, it must uniquely identify the route parameters; callers do not need to generate manual UUIDs.
 
 ```swift
 import SwiftUI
@@ -122,11 +128,11 @@ struct HomeView: View {
     var body: some View {
         VStack {
             Button("Profile") {
-                router.push(to: ProfileRoute().id)
+                router.push(ProfileRoute())
             }
 
             Button("Item 123") {
-                router.push(to: DetailRoute(itemId: "123").id)
+                router.push(DetailRoute(itemId: "123"))
             }
 
             Button("Back") {
@@ -140,15 +146,15 @@ struct HomeView: View {
 struct MyApp: App {
     var body: some Scene {
         WindowGroup {
-            RouterContext { router in
+            RouterContext { _ in
                 HomeView()
             }
-            .routerRegisterRoute(ProfileRoute())
-            .routerRegisterRoute(DetailRoute(itemId: "123"))
         }
     }
 }
 ```
+
+Typed navigation appends the route instance directly, so the destination renders the exact model that was pushed and the route is not added to `registeredRoutes`. You can push two instances of the same route type with different ids in the same stack. Register routes on `RouterContext` only when you navigate by `id`, use deeplinks, or call the id-based overloads.
 
 ### 2. Present modals and close them from the modal's router
 
@@ -175,20 +181,22 @@ struct CartView: View {
     var body: some View {
         VStack {
             Button("Open checkout") {
-                router.present(CheckoutRoute().id)
+                router.present(CheckoutRoute())
             }
 
             Button("Open full screen checkout") {
-                router.presentFullScreen(CheckoutRoute().id)
+                router.presentFullScreen(CheckoutRoute())
             }
         }
     }
 }
 ```
 
+The typed `present(_:)` and `presentFullScreen(_:)` overloads wrap the route with `makePresentDestination`, so the modal content receives a child router whose parent is the presenting router.
+
 ### 3. Build dynamic views inline
 
-When the destination only exists at the call site, pass a view builder instead of registering a route. Give it an `id` if you need to navigate to the same destination again.
+When the destination only exists at the call site, pass a view builder instead of creating a route. Give it an `id` if you need to navigate to the same destination again. Reusing an explicit `id` replaces the previously registered route with the newest content, while a route with an automatic UUID is not registered in `registeredRoutes`.
 
 ```swift
 struct DynamicMenuView: View {
@@ -237,20 +245,30 @@ router.openDeeplink("myapp://CheckoutRoute?presentation_style=sheet")
 | `replace_root` | `replaceRoot(with:)` |
 | `replace_app_root` | `replaceAppRoot(with:)` |
 
-The URL host is the destination `id`; a missing or unknown style falls back to `push`. When the operation is fixed in code, call the explicit helpers instead: `pushToDeeplink`, `presentToDeeplink`, `presentFullScreenToDeeplink`, `replaceToDeeplink`, `replaceRootDeeplink`, `replaceAppRootDeeplink` and `openAppWithDeeplink`.
+The URL host is the destination `id`; a missing or unknown style falls back to `push`. Keep ids registered on `RouterContext` and unique per parameterized route so deeplinks resolve to the right destination. When the operation is fixed in code, call the explicit helpers instead: `pushToDeeplink`, `presentToDeeplink`, `presentFullScreenToDeeplink`, `replaceToDeeplink`, `replaceRootDeeplink`, `replaceAppRootDeeplink` and `openAppWithDeeplink`.
 
 ### 5. Replace the root or return to it
 
-`replaceRoot(with:)` clears the stack and makes the registered route the root of the current context. `replaceAppRoot(with:)` does the same on the root router of the whole hierarchy, which is useful after login or logout. `returnToAppRoot()` closes modals and clears stacks on the way back to the root. Register `LoginRoute` at `RouterContext` before replacing the root.
+`replaceRoot(with:)` clears the stack and makes the route the root of the current context. `replaceAppRoot(with:)` does the same on the root router of the whole hierarchy, closing modals along the way, which is useful after login or logout. Both operations have typed overloads that store the route instance directly without registration, and keep the id-based overloads for registered routes and deeplinks. `returnToAppRoot()` closes modals and clears stacks on the way back to the root.
 
 ```swift
+struct LoginRoute: Route {
+    let redirectTo: String
+
+    var id: String { "LoginRoute-\(redirectTo)" }
+
+    func content(router: Router) -> AnyView {
+        AnyView(Text("Login"))
+    }
+}
+
 struct SessionMenuView: View {
     @Environment(Router.self) private var router
 
     var body: some View {
         VStack {
             Button("Show login as app root") {
-                router.replaceAppRoot(with: LoginRoute().id)
+                router.replaceAppRoot(with: LoginRoute(redirectTo: "home"))
             }
 
             Button("Back to app root") {
@@ -259,17 +277,11 @@ struct SessionMenuView: View {
         }
     }
 }
-
-struct LoginRoute: Route {
-    func content(router: Router) -> AnyView {
-        AnyView(Text("Login"))
-    }
-}
 ```
 
 ### 6. Test screens with a router spy
 
-Subclass `Router` and override only the operations the test observes. Then inject the spy into the view or call the action directly.
+Subclass `Router` and override only the operations the test observes. Typed navigation methods are `open`, so the spy can record route values directly. Then inject the spy into the view or call the action directly.
 
 ```swift
 import Testing
@@ -277,10 +289,10 @@ import EasyRouter
 
 @MainActor
 final class RouterSpy: Router {
-    private(set) var pushedIds: [String] = []
+    private(set) var pushedRoutes: [any Route] = []
 
-    override func push(to destinationId: String) {
-        pushedIds.append(destinationId)
+    override func push<R: Route>(_ route: R) {
+        pushedRoutes.append(route)
     }
 }
 
@@ -289,9 +301,10 @@ final class RouterSpy: Router {
 func homePushesProfile() {
     let router = RouterSpy()
 
-    router.push(to: ProfileRoute().id)
+    router.push(ProfileRoute(userId: "123"))
 
-    #expect(router.pushedIds == ["ProfileRoute"])
+    let route = router.pushedRoutes.first as? ProfileRoute
+    #expect(route?.userId == "123")
 }
 ```
 

@@ -120,7 +120,9 @@ public struct RouterContext<Content: View>: View {
     public var body: some View {
         NavigationStack(path: $router.navigationStackDestination) {
             Group {
-                if let route = router.registeredRoutes.first(where: { $0.id == router.rootRouteId }) {
+                if let rootRoute = router.rootRoute {
+                    rootRoute.content(router: router)
+                } else if let route = router.registeredRoutes.first(where: { $0.id == router.rootRouteId }) {
                     route.content(router: router)
                 } else {
                     rootBuilder(router)
